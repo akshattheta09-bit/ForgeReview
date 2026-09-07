@@ -6,8 +6,13 @@ import logging
 import os
 from typing import Any
 
-from google import genai
-from google.genai import types
+try:
+    from google import genai
+    from google.genai import types
+except (ImportError, AttributeError):
+    genai = None  # type: ignore[assignment]
+    types = None  # type: ignore[assignment]
+
 from pydantic import BaseModel, Field
 
 from forgereview.core.config import settings
@@ -67,7 +72,7 @@ class AIEnricher:
 
         if client is not None:
             self.client = client
-        elif resolved_key:
+        elif resolved_key and genai is not None:
             self.client = genai.Client(api_key=resolved_key)
         else:
             self.client = None
@@ -86,10 +91,10 @@ class AIEnricher:
         if finding.severity not in {Severity.HIGH, Severity.CRITICAL}:
             return finding
 
-        # Graceful fallback if API key is not configured
-        if self.client is None:
+        # Graceful fallback if API key or genai library is not configured
+        if self.client is None or types is None:
             logger.warning(
-                "Gemini client unavailable (missing GEMINI_API_KEY). Skipping enrichment for %s.",
+                "Gemini client or SDK unavailable. Skipping enrichment for %s.",
                 finding.rule_id,
             )
             return finding
