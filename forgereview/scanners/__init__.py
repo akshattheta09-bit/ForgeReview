@@ -7,6 +7,12 @@ from forgereview.scanners.ast_scanner import (
     DangerousSQLFStringRule,
     PrintStatementRule,
 )
+from forgereview.scanners.external_tools import (
+    map_bandit_severity,
+    map_ruff_severity,
+    run_bandit,
+    run_ruff,
+)
 
 __all__ = [
     "ASTEngine",
@@ -14,4 +20,8 @@ __all__ = [
     "BaseASTRule",
     "DangerousSQLFStringRule",
     "PrintStatementRule",
+    "map_bandit_severity",
+    "map_ruff_severity",
+    "run_bandit",
+    "run_ruff",
 ]
