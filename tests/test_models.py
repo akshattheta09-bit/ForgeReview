@@ -199,3 +199,17 @@ class TestReviewSummary:
         serialized = summary.model_dump_json()
         reconstructed = ReviewSummary.model_validate_json(serialized)
         assert reconstructed == summary
+
+
+def test_risk_score_tracks_highest_severity_not_finding_volume():
+    from forgereview.core.models import ReviewStatus, ReviewSummary, Severity
+
+    summary = ReviewSummary(
+        total_findings=1000,
+        status=ReviewStatus.PASSED,
+        counts_by_severity={Severity.LOW: 1000},
+    )
+    assert summary.risk_score == 20
+    summary.counts_by_severity[Severity.CRITICAL] = 1
+    assert summary.risk_score == 90
+    assert ReviewSummary.from_findings([]).risk_score == 0

@@ -12,7 +12,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 uv pip install -e ".[dev]"
 
 # 3. Launch the dashboard
-streamlit run ui.py
+python -m streamlit run ui.py
 ```
 
 Your browser opens automatically at **http://localhost:8501** 🚀
@@ -51,7 +51,7 @@ PythonPJ/
 │   └── worker/
 │       └── pipeline.py          ← End-to-end orchestrator
 │
-└── tests/                       ← 81 passing unit + integration tests
+└── tests/                       ← Unit and integration tests
 ```
 
 ---
@@ -61,9 +61,11 @@ PythonPJ/
 ### Streamlit UI (interactive dashboard)
 
 ```bash
-streamlit run ui.py
+python -m streamlit run ui.py
 # Opens http://localhost:8501
 ```
+
+If Anaconda is also installed, use `.venv/bin/python -m streamlit run ui.py` on macOS or Linux to launch with the project's dependencies.
 
 ### FastAPI Webhook Server (for GitHub Apps integration)
 
@@ -78,7 +80,7 @@ uvicorn forgereview.api.app:app --host 0.0.0.0 --port 8000 --reload
 ## Running Tests
 
 ```bash
-# All 81 tests
+# All tests
 pytest
 
 # With verbose output
@@ -120,27 +122,26 @@ cp .env.example .env
 | `GITHUB_APP_PRIVATE_KEY_PATH` | GitHub integration | Path to the `.pem` key file |
 | `GITHUB_WEBHOOK_SECRET` | Webhook security | HMAC secret set in GitHub App settings |
 
-> **Note:** The UI and pipeline work fully offline (no GitHub, no Gemini). AI enrichment is skipped gracefully if no API key is set.
+> **Note:** Manual reviews work offline when Gemini is disabled. With a Gemini key configured, code near high and critical findings is sent to Gemini to generate explanations and fixes.
 
 ---
 
 ## Using the Dashboard
 
-1. **Load Sample Diff** — click the sidebar button for an instant demo with intentional vulnerabilities.
-2. **Paste your own diff** — copy a GitHub PR's unified diff into the left panel.
-3. **Paste source file** — put the full file content in the right panel and set the file path.
-4. **Run Analysis** — click the purple button and see results in under 2 seconds.
+- **Public repository:** Paste a repository URL such as `https://github.com/pallets/click` to scan the default branch. This downloads GitHub’s public archive and uses no REST API quota. Dashboard scans support up to 150 Python files and 2 MiB of Python source.
+- **GitHub pull request:** Paste a PR URL and select **Run review**. A private repository needs a token with read access to Contents and Pull requests. If GitHub rate limits anonymous requests, ForgeReview tries the public diff using Git and GitHub’s public endpoints. Watch mode checks every 90 seconds without a token and every 30 seconds with one.
+- **Run offline example:** Use the button next to **Run review** to scan the built-in example without fetching anything from GitHub.
+- **Manual diff:** Select **Load example** or provide a unified diff, the matching path, and the complete Python source after the change. Review inputs are staged in a temporary directory.
+- **Results:** Follow progress as files load and scanners run. Filter findings by severity, file, or search text. Use **Overview** for coverage and severity counts and **Export** for Markdown or GitHub JSON.
 
-### Dashboard Tabs
+## Automatic GitHub reviews
 
-| Tab | What you see |
-|---|---|
-| 📊 Severity Chart | Bar charts — counts by severity and by tool |
-| 🐛 Findings Detail | Expandable cards with code snippets and fix suggestions |
-| 📦 GitHub Payload | Ready-to-POST JSON for the GitHub Batch Review API |
-| 📝 Review Markdown | The markdown body that appears on the PR page |
+1. Set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_PATH`, and `GITHUB_WEBHOOK_SECRET` in `.env`.
+2. Install the GitHub App on the repository. Grant **Contents: Read** and **Pull requests: Read and write**, and subscribe to **Pull request** events.
+3. Point the App webhook at the HTTPS URL for your API followed by `/webhook/github`. Use the same secret in GitHub and ForgeReview.
+4. Run the FastAPI server. Opening, reopening, or pushing commits to a PR triggers a review comment on GitHub for the reviewed commit.
 
----
+The dashboard previews reviews. Posting is handled by the signed webhook. Background jobs and duplicate tracking are held in memory by the API process. For this setup, run one API worker and redeliver failed reviews after checking the server log.
 
 ## Adding a New Scanner Rule
 

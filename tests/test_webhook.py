@@ -3,8 +3,9 @@
 import hashlib
 import hmac
 import json
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from forgereview.api.app import app
@@ -20,13 +21,22 @@ def create_signature(payload_bytes: bytes, secret: str = TEST_SECRET) -> str:
     return f"sha256={digest}"
 
 
+@pytest.fixture
+def app_credentials(monkeypatch, tmp_path):
+    from forgereview.core.config import settings
+
+    monkeypatch.setattr(settings, "github_app_id", "123")
+    monkeypatch.setattr(settings, "github_app_private_key_path", tmp_path / "app.pem")
+
+
 class TestWebhookEndpoint:
     """Tests for POST /webhook/github endpoint."""
 
     @patch("forgereview.api.webhook.settings.github_webhook_secret", TEST_SECRET)
-    def test_valid_signature_pull_request_opened(self) -> None:
+    def test_valid_signature_pull_request_opened(self, app_credentials) -> None:
         payload = {
             "action": "opened",
+            "installation": {"id": 123},
             "number": 42,
             "pull_request": {
                 "number": 42,
@@ -43,7 +53,23 @@ class TestWebhookEndpoint:
             "Content-Type": "application/json",
         }
 
-        response = client.post("/webhook/github", content=body, headers=headers)
+        with (
+            patch("forgereview.api.webhook.GitHubAppClient") as publisher_cls,
+            patch("forgereview.api.webhook.review_github_pr", new_callable=AsyncMock) as review,
+        ):
+            publisher = publisher_cls.return_value
+            publisher.get_installation_access_token = AsyncMock(return_value="test-token")
+            response = client.post("/webhook/github", content=body, headers=headers)
+            assert client.post("/webhook/github", content=body, headers=headers).json() == {
+                "status": "duplicate"
+            }
+            review.assert_awaited_once_with(
+                "owner/repo",
+                42,
+                token="test-token",
+                expected_sha="c0ffee1234567890",
+                publisher=publisher,
+            )
         assert response.status_code == 202
         data = response.json()
         assert data["status"] == "queued"
@@ -53,10 +79,11 @@ class TestWebhookEndpoint:
         assert data["repository"] == "owner/repo"
 
     @patch("forgereview.api.webhook.settings.github_webhook_secret", TEST_SECRET)
-    def test_valid_signature_synchronize_and_reopened(self) -> None:
+    def test_valid_signature_synchronize_and_reopened(self, app_credentials) -> None:
         for action in ["synchronize", "reopened"]:
             payload = {
                 "action": action,
+                "installation": {"id": 123},
                 "pull_request": {"number": 15, "head": {"sha": "sha_val"}},
                 "repository": {"full_name": "owner/repo"},
             }
@@ -64,9 +91,14 @@ class TestWebhookEndpoint:
             headers = {
                 "X-Hub-Signature-256": create_signature(body, TEST_SECRET),
                 "X-GitHub-Event": "pull_request",
+                "X-GitHub-Delivery": f"delivery-{action}",
                 "Content-Type": "application/json",
             }
-            response = client.post("/webhook/github", content=body, headers=headers)
+            with patch(
+                "forgereview.api.webhook.run_webhook_review", new_callable=AsyncMock
+            ) as task:
+                response = client.post("/webhook/github", content=body, headers=headers)
+                task.assert_awaited_once()
             assert response.status_code == 202
             assert response.json()["status"] == "queued"
             assert response.json()["action"] == action
@@ -168,8 +200,7 @@ class TestWebhookEndpoint:
         }
 
         response = client.post("/webhook/github", content=body, headers=headers)
-        assert response.status_code == 202
-        assert response.json()["status"] == "queued"
+        assert response.status_code == 503
 
     def test_health_check_endpoint(self) -> None:
         response = client.get("/health")

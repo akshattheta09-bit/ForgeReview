@@ -20,7 +20,9 @@ class TestRuffSeverityMapping:
 
     def test_syntax_and_fatal_errors(self) -> None:
         assert map_ruff_severity("E999") == Severity.CRITICAL
-        assert map_ruff_severity("F821") == Severity.CRITICAL
+        assert map_ruff_severity("F821") == Severity.MEDIUM
+        assert map_ruff_severity("F822") == Severity.MEDIUM
+        assert map_ruff_severity("F823") == Severity.MEDIUM
 
     def test_security_codes(self) -> None:
         assert map_ruff_severity("S105") == Severity.HIGH
@@ -112,9 +114,7 @@ class TestRunRuff:
         assert all_findings[0].suggested_fix == "Remove unused import `os`"
 
     @patch("subprocess.run")
-    def test_run_ruff_handles_clean_output(
-        self, mock_run: MagicMock, tmp_path: Path
-    ) -> None:
+    def test_run_ruff_handles_clean_output(self, mock_run: MagicMock, tmp_path: Path) -> None:
         test_file = tmp_path / "clean.py"
         test_file.write_text("x = 1\n", encoding="utf-8")
 
@@ -134,9 +134,7 @@ class TestRunRuff:
         assert findings == []
 
     @patch("subprocess.run")
-    def test_run_ruff_handles_invalid_json(
-        self, mock_run: MagicMock, tmp_path: Path
-    ) -> None:
+    def test_run_ruff_handles_invalid_json(self, mock_run: MagicMock, tmp_path: Path) -> None:
         test_file = tmp_path / "file.py"
         test_file.write_text("x = 1\n", encoding="utf-8")
 
@@ -151,9 +149,7 @@ class TestRunRuff:
         assert findings == []
 
     @patch("subprocess.run")
-    def test_run_ruff_handles_timeout(
-        self, mock_run: MagicMock, tmp_path: Path
-    ) -> None:
+    def test_run_ruff_handles_timeout(self, mock_run: MagicMock, tmp_path: Path) -> None:
         test_file = tmp_path / "file.py"
         test_file.write_text("x = 1\n", encoding="utf-8")
 
@@ -248,9 +244,7 @@ class TestRunBandit:
         assert findings == []
 
     @patch("subprocess.run")
-    def test_run_bandit_handles_invalid_json(
-        self, mock_run: MagicMock, tmp_path: Path
-    ) -> None:
+    def test_run_bandit_handles_invalid_json(self, mock_run: MagicMock, tmp_path: Path) -> None:
         test_file = tmp_path / "file.py"
         test_file.write_text("code\n", encoding="utf-8")
 
@@ -265,9 +259,7 @@ class TestRunBandit:
         assert findings == []
 
     @patch("subprocess.run")
-    def test_run_bandit_handles_timeout(
-        self, mock_run: MagicMock, tmp_path: Path
-    ) -> None:
+    def test_run_bandit_handles_timeout(self, mock_run: MagicMock, tmp_path: Path) -> None:
         test_file = tmp_path / "file.py"
         test_file.write_text("code\n", encoding="utf-8")
 

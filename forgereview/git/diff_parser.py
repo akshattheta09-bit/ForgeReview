@@ -21,6 +21,7 @@ class FileDiff:
     is_deleted: bool = False
     is_renamed: bool = False
     changed_lines: set[int] = field(default_factory=set)
+    added_text: dict[int, str] = field(default_factory=dict)
     hunk_lines: set[int] = field(default_factory=set)
     line_to_position: dict[int, int] = field(default_factory=dict)
 
@@ -96,7 +97,7 @@ def parse_diff_detailed(patch_text: str, default_filename: str = "snippet.py") -
             is_deleted = True
             continue
 
-        if line.startswith("--- "):
+        if not in_hunk and line.startswith("--- "):
             raw_path = line[4:].strip()
             if raw_path == "/dev/null":
                 is_new = True
@@ -106,7 +107,7 @@ def parse_diff_detailed(patch_text: str, default_filename: str = "snippet.py") -
                 current_old_path = raw_path
             continue
 
-        if line.startswith("+++ "):
+        if not in_hunk and line.startswith("+++ "):
             raw_path = line[4:].strip()
             if raw_path == "/dev/null":
                 is_deleted = True
@@ -141,6 +142,7 @@ def parse_diff_detailed(patch_text: str, default_filename: str = "snippet.py") -
             if line.startswith("+"):
                 # Newly added or modified line in new version
                 file_diff.changed_lines.add(current_new_line)
+                file_diff.added_text[current_new_line] = line[1:]
                 file_diff.hunk_lines.add(current_new_line)
                 file_diff.line_to_position[current_new_line] = current_diff_position
                 current_new_line += 1

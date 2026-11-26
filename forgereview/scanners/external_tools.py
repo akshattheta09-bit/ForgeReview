@@ -17,8 +17,8 @@ def map_ruff_severity(code: str) -> Severity:
     """Map a Ruff diagnostic rule code to normalized Severity."""
     code_upper = code.strip().upper()
 
-    # Syntax errors / fatal issues
-    if code_upper.startswith("E9") or code_upper in {"F821", "F822", "F823"}:
+    # Syntax errors
+    if code_upper.startswith("E9"):
         return Severity.CRITICAL
 
     # Flake8-bandit security issues
@@ -82,6 +82,8 @@ def run_ruff(
     file_path: Path | str,
     changed_lines: set[int] | None = None,
     timeout: int = 30,
+    *,
+    strict: bool = False,
 ) -> list[Finding]:
     """Execute Ruff check on a file and return mapped Findings within changed lines.
 
@@ -109,15 +111,14 @@ def run_ruff(
             timeout=timeout,
             check=False,
         )
-    except FileNotFoundError:
-        logger.error("Python/Ruff executable not found for command: %s", cmd)
+    except (OSError, subprocess.SubprocessError) as err:
+        if strict:
+            raise RuntimeError(f"Ruff could not finish scanning {path.name}.") from err
+        logger.error("Ruff failed for %s: %s", path, err)
         return []
-    except subprocess.TimeoutExpired:
-        logger.error("Ruff execution timed out on: %s", path)
-        return []
-    except Exception as err:
-        logger.error("Unexpected error invoking Ruff on %s: %s", path, err)
-        return []
+
+    if strict and proc.returncode not in (0, 1):
+        raise RuntimeError(f"Ruff could not scan {path.name} (exit {proc.returncode}).")
 
     raw_output = proc.stdout.strip()
     if not raw_output:
@@ -126,7 +127,9 @@ def run_ruff(
 
     try:
         diagnostics = json.loads(raw_output)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as err:
+        if strict:
+            raise RuntimeError(f"Ruff returned an invalid report for {path.name}.") from err
         logger.error("Failed to parse Ruff JSON output: %s", raw_output)
         return []
 
@@ -191,6 +194,8 @@ def run_bandit(
     file_path: Path | str,
     changed_lines: set[int] | None = None,
     timeout: int = 30,
+    *,
+    strict: bool = False,
 ) -> list[Finding]:
     """Execute Bandit security scan on a file and return mapped Findings within changed lines.
 
@@ -219,23 +224,26 @@ def run_bandit(
             timeout=timeout,
             check=False,
         )
-    except FileNotFoundError:
-        logger.error("Python/Bandit executable not found for command: %s", cmd)
+    except (OSError, subprocess.SubprocessError) as err:
+        if strict:
+            raise RuntimeError(f"Bandit could not finish scanning {path.name}.") from err
+        logger.error("Bandit failed for %s: %s", path, err)
         return []
-    except subprocess.TimeoutExpired:
-        logger.error("Bandit execution timed out on: %s", path)
-        return []
-    except Exception as err:
-        logger.error("Unexpected error invoking Bandit on %s: %s", path, err)
-        return []
+
+    if strict and proc.returncode not in (0, 1):
+        raise RuntimeError(f"Bandit could not scan {path.name} (exit {proc.returncode}).")
 
     raw_output = proc.stdout.strip()
     if not raw_output:
+        if strict:
+            raise RuntimeError(f"Bandit returned no report for {path.name}.")
         return []
 
     try:
         payload = json.loads(raw_output)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as err:
+        if strict:
+            raise RuntimeError(f"Bandit returned an invalid report for {path.name}.") from err
         logger.error("Failed to parse Bandit JSON output: %s", raw_output)
         return []
 

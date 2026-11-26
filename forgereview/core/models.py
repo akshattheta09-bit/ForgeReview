@@ -62,7 +62,9 @@ class SuggestedFix(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    description: str | None = Field(default=None, description="Summary of the proposed modification")
+    description: str | None = Field(
+        default=None, description="Summary of the proposed modification"
+    )
     replacement: str = Field(..., description="Replacement code snippet or unified diff")
     start_line: int | None = Field(default=None, ge=1, description="Start line for the fix")
     end_line: int | None = Field(default=None, ge=1, description="End line for the fix")
@@ -73,9 +75,15 @@ class Finding(BaseModel):
 
     model_config = ConfigDict(extra="ignore", use_enum_values=False)
 
-    tool: str = Field(..., min_length=1, description="Tool identifier (e.g., ruff, bandit, ast_rules, gemini)")
-    rule_id: str = Field(..., min_length=1, description="Rule code or diagnostic ID (e.g., B101, F401)")
-    file_path: str = Field(..., min_length=1, description="Repository-relative path of the affected file")
+    tool: str = Field(
+        ..., min_length=1, description="Tool identifier (e.g., ruff, bandit, ast_rules, gemini)"
+    )
+    rule_id: str = Field(
+        ..., min_length=1, description="Rule code or diagnostic ID (e.g., B101, F401)"
+    )
+    file_path: str = Field(
+        ..., min_length=1, description="Repository-relative path of the affected file"
+    )
     line_number: int = Field(..., ge=1, description="1-indexed line number where the issue begins")
     end_line_number: int | None = Field(
         default=None,
@@ -83,8 +91,12 @@ class Finding(BaseModel):
         description="1-indexed line number where the issue ends",
     )
     severity: Severity = Field(..., description="Normalized issue severity level")
-    raw_message: str = Field(..., min_length=1, description="Raw explanation or error message from the scanner")
-    code_snippet: str | None = Field(default=None, description="Contextual snippet of affected code")
+    raw_message: str = Field(
+        ..., min_length=1, description="Raw explanation or error message from the scanner"
+    )
+    code_snippet: str | None = Field(
+        default=None, description="Contextual snippet of affected code"
+    )
     confidence: float = Field(
         default=1.0,
         ge=0.0,
@@ -116,6 +128,13 @@ class ReviewSummary(BaseModel):
         description="Count of findings categorized by severity",
     )
     status: ReviewStatus = Field(..., description="Overall PR review decision")
+
+    @property
+    def risk_score(self) -> int:
+        """Score representing the highest detected severity."""
+        from forgereview.core.risk import risk_assessment
+
+        return risk_assessment(self.counts_by_severity)[0]
 
     @classmethod
     def from_findings(

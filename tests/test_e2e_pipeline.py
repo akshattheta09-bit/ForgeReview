@@ -152,3 +152,11 @@ async def test_end_to_end_pipeline(dummy_project: tuple[Path, str]) -> None:
     assert call_kwargs["commit_sha"] == "fedcba9876543210"
     assert call_kwargs["token"] == "ghs_mock_token"
     assert result.github_response["id"] == 999888
+
+
+async def test_file_counts_include_findings_beyond_display_limit(dummy_project):
+    repo_path, patch_text = dummy_project
+    result = await run_review_pipeline(repo_path, patch_text, max_comments=1)
+    assert len(result.findings) == 1
+    assert sum(result.file_findings["src/service.py"].values()) == result.summary.total_findings
+    assert result.summary.total_findings > len(result.findings)
