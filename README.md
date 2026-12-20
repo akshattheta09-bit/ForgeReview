@@ -20,6 +20,16 @@ source .venv/bin/activate
 uv pip install -e ".[dev]"
 ```
 
+## Run the dashboard
+
+From the repository root, with the virtual environment active, run:
+
+```bash
+streamlit run ui.py
+```
+
+If your browser doesn’t open automatically, visit [localhost:8501](http://localhost:8501). See the [run guide](RUN.md) for more details.
+
 ## Running Tests & Checks
 
 ```bash
