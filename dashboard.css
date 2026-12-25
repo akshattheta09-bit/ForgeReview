@@ -13,26 +13,6 @@
 .forge-chip.low { background: #e0edff; color: #234e89; }
 .forge-chip.info { background: #e9eafa; color: #514681; }
 .forge-chip.passed { background: #dbf3e9; color: #1d654f; }
-.forge-summary { background: #fff; border: 1px solid #dce5f0; border-radius: 12px;
-  padding: 16px 18px; box-shadow: 0 5px 18px rgba(28, 50, 80, .05); }
-.forge-summary-title { color: #53677f; font-size: 11px; font-weight: 700;
-  letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
-.forge-track { display: flex; height: 6px; overflow: hidden; border-radius: 4px;
-  background: #edf1f6; margin-top: 14px; }
-.forge-track span { display: block; height: 100%; }
-.forge-track .critical { background: #cb526a; }
-.forge-track .high { background: #e78d55; }
-.forge-track .medium { background: #e2b651; }
-.forge-track .low { background: #6399e5; }
-.forge-track .info { background: #9188c7; }
-.risk-panel { display: grid; grid-template-columns: minmax(185px, 1fr) minmax(300px, 2.4fr);
-  gap: 26px; margin: 12px 0 8px; padding: 22px 24px; background: #fff;
-  border: 1px solid #dce5f0; border-radius: 12px; box-shadow: 0 5px 18px rgba(28,50,80,.05); }
-.risk-heading { color: #53677f; font-size: 11px; font-weight: 700; letter-spacing: .08em;
-  text-transform: uppercase; margin-bottom: 8px; }
-.risk-number { font-size: 42px; line-height: 1.1; font-weight: 700; color: #1c3353; }
-.risk-number small { font-size: 17px; font-weight: 500; color: #77869a; }
-.risk-subtitle { color: #53677f; font-size: 13px; margin-top: 7px; line-height: 1.45; }
 .risk-chart { display: grid; gap: 8px; }
 .risk-row { display: grid; grid-template-columns: 65px minmax(70px, 1fr) 38px;
   align-items: center; gap: 10px; color: #40516a; font-size: 12px; }
@@ -83,7 +63,7 @@
 .hero h1 {font-size:clamp(36px,5vw,56px);letter-spacing:-.055em;padding:0;margin:0 0 11px;line-height:1.1;font-weight:700}
 .intro {font-size:18px;color:#565f70;line-height:1.5;letter-spacing:-.28px}
 .hero img {width:43%;flex-shrink:0}
-.st-key-review_source_panel,.st-key-finding_detail,.risk-panel,.forge-summary{
+.st-key-review_source_panel,.st-key-finding_detail{
  background:white;border:1px solid #20264012;border-radius:23px;box-shadow:0 14px 38px #2742720b,0 2px 5px #172b5006;padding:29px}
 .st-key-review_source_panel {gap:23px}
 .st-key-input_mode [data-testid=stButtonGroup] > div {background:#eff1f5;border-radius:14px;padding:5px;gap:3px}
@@ -102,17 +82,17 @@
 .st-key-features [data-testid=stIconMaterial]{color:#166ff2;margin-right:5px}
 .st-key-features [data-testid=stCaptionContainer] p {color:#60697a;font-size:14px}
 .forge-chip {border-radius:30px;padding:6px 11px}
-.risk-panel,.forge-summary {padding:21px 24px;margin:0}
-.risk-number {letter-spacing:-2px;color:#171923}
-.risk-number small {letter-spacing:0}
+
+
+
 .tree-shell,.scan-terminal{border-radius:16px}
 @media(max-width:760px){
  .stMainBlockContainer{padding:18px 16px 48px}
  .hero{min-height:140px}
  .hero img{width:34%}
  .intro{font-size:15px}
- .st-key-review_source_panel,.st-key-finding_detail,.risk-panel,.forge-summary{padding:16px;border-radius:18px}
- .risk-panel{grid-template-columns:1fr}
+ .st-key-review_source_panel,.st-key-finding_detail{padding:16px;border-radius:18px}
+
  .st-key-review_source_panel button {padding-inline:8px}
  .st-key-review_source_panel button p{font-size:13px}
  .st-key-input_mode [data-testid=stIconMaterial]{display:none}
@@ -131,10 +111,55 @@
  .st-key-review_source_panel [data-testid=stPopover] button{padding-inline:5px}
 }
 .st-key-actions > :last-child {margin-left:auto}
-.risk-panel {margin-top:14px}
+
 @media(max-width:600px){
  .st-key-actions {gap:5px}
  .st-key-actions button {padding-inline:6px;gap:2px}
  .st-key-actions [data-testid=stPopover] [data-testid=stIconMaterial]{display:none}
  .st-key-actions button p {font-size:12px}
+}
+/* Reclaim space above the report while keeping all source controls available. */
+.stMain:has(.report) .hero {display:none}
+.stMain:has(.report) .st-key-nav {border:0;padding-bottom:0}
+.stMain:has(.report) .st-key-review_source_panel {gap:12px;padding:18px 22px}
+.report {margin:26px 0 6px;overflow-wrap:anywhere}
+.report h2 {margin:0;font-size:clamp(23px,3vw,32px);letter-spacing:-.04em;padding:5px 0}
+.eyebrow {color:#0065d6;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.09em}
+.subtle,.location {font-size:14px;color:#606877}
+.overview {display:grid;grid-template-columns:1fr 1.6fr 2.2fr;align-items:center;gap:24px;
+ background:#fff;border:1px solid #19223912;box-shadow:0 8px 30px #14235008;border-radius:22px;padding:26px 30px}
+.total,.dial b {font-size:42px;font-weight:650;letter-spacing:-.05em;line-height:1.18}
+.total {margin-top:9px}
+.score {display:flex;align-items:center;justify-content:center;gap:16px;border-inline:1px solid #e9ecf1}
+.dial {--tone:#16a276;display:grid;place-items:center;width:104px;aspect-ratio:1;flex-shrink:0;
+ border-radius:50%;background:conic-gradient(var(--tone) var(--value), #edf1f6 0)}
+.dial.critical {--tone:#d53d55}
+.dial.high {--tone:#fa803d}
+.dial.medium {--tone:#e4ab25}
+.dial.low,.dial.info {--tone:#297aff}
+.dial div {background:white;border-radius:50%;width:84%;height:84%;display:grid;align-content:center;text-align:center}
+.dial b {font-size:32px}
+.dial small {color:#657184;font-size:12px}
+.risk-row {font-size:13px}
+.risk-bar {height:7px}
+.rule {font-size:17px;letter-spacing:-.025em;font-weight:650;overflow-wrap:anywhere}
+.location {font:13px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}
+.explanation {font-size:15px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+.st-key-finding_detail {padding:20px;gap:12px}
+[data-testid=stTabs] [role=tablist]{gap:24px}
+[data-testid=stTabs] [role=tab]{padding:10px 0}
+@media(max-width:850px){
+ .overview{grid-template-columns:1fr 1.5fr;gap:18px;padding:20px}
+ .score{border:0}
+ .risk-chart{grid-column:1/-1}
+}
+@media(max-width:600px){
+ .stMain:has(.report) .st-key-review_source_panel{padding:13px}
+ .score{flex-direction:column;gap:4px;text-align:center;font-size:13px}
+ .dial{width:78px}
+ .dial b{font-size:23px}
+ .report{margin-top:12px}
+ [data-testid=stTabs] [role=tablist]{gap:13px}
+ [data-testid=stTabs] [role=tab] p{font-size:13px}
+ [data-testid=stTabs] [role=tab] [data-testid=stIconMaterial]{display:none}
 }

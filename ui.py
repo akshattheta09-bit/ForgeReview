@@ -364,13 +364,14 @@ result, title, elapsed, reviewed_target = st.session_state["review"]
 findings = result.findings
 summary = result.summary
 sha = result.review_payload["commit_id"]
-st.divider()
-st.subheader(title, anchor=False)
+
 file_count = len(result.scanned_files)
 details = f"{file_count} Python file{'s' if file_count != 1 else ''} scanned · {elapsed:.1f}s"
 if sha != "HEAD":
     details += f" · Commit {sha[:8]}"
-st.caption(details)
+st.html(f"""<div class="report">
+    <div class="eyebrow">Review results</div>
+    <h2>{escape(title)}</h2><div class="subtle">{escape(details)}</div></div>""")
 
 
 watch_interval = 30 if token.strip() else 90
@@ -402,25 +403,7 @@ elif watch:
     st.caption("Run a review on this pull request to start watching.")
 
 if result.scanned_files:
-    counts = "".join(
-        f'<span class="forge-chip {severity.value.lower()}">{severity.value.title()} <b>{count}</b></span>'
-        for severity, count in summary.counts_by_severity.items()
-        if count
-    )
     status_name = summary.status.value
-    segments = "".join(
-        f'<span class="{severity.value.lower()}" style="width:{count / summary.total_findings * 100:.2f}%"></span>'
-        for severity, count in summary.counts_by_severity.items()
-        if count and summary.total_findings
-    )
-    st.markdown(
-        f'<div class="forge-summary"><div class="forge-summary-title">Review summary</div>'
-        f'<div class="forge-labels"><strong class="forge-chip {status_name.lower()}">'
-        f"{status_name.replace('_', ' ').title()}</strong>"
-        f'<span class="forge-chip">Total <b>{summary.total_findings}</b></span>{counts}</div>'
-        f'<div class="forge-track" aria-hidden="true">{segments}</div></div>',
-        unsafe_allow_html=True,
-    )
     highest_count = max(summary.counts_by_severity.values(), default=0)
     bars = "".join(
         f'<div class="risk-row"><span>{severity.value.title()}</span>'
@@ -430,15 +413,21 @@ if result.scanned_files:
         for severity, count in summary.counts_by_severity.items()
     )
     risk_score, risk_level = risk_assessment(summary.counts_by_severity)
-    st.markdown(
-        f'<div class="risk-panel"><div><div class="risk-heading">Risk score</div>'
-        f'<div class="risk-number">{risk_score}<small> / 100</small></div>'
-        f'<div class="risk-subtitle">Highest detected severity: <strong>{risk_level}</strong><br>'
-        f"The score follows the most severe finding.</div></div>"
-        f'<div><div class="risk-heading">Findings by severity</div>'
-        f'<div class="risk-chart">{bars}</div></div></div>',
-        unsafe_allow_html=True,
-    )
+    st.html(f"""
+    <section class="overview">
+        <div class="verdict">
+            <span class="forge-chip {status_name.lower()}">{status_name.replace("_", " ").title()}</span>
+            <div class="total">{summary.total_findings:,}</div>
+            <div class="subtle">Total findings</div>
+        </div>
+        <div class="score">
+            <div class="dial {risk_level.lower()}" style="--value:{risk_score}%">
+                <div><b>{risk_score}</b><small>of 100</small></div>
+            </div>
+            <div><strong>Risk score</strong><div class="subtle">{risk_level}</div></div>
+        </div>
+        <div class="risk-chart">{bars}</div>
+    </section>""")
     with st.expander("How is the risk score calculated?"):
         st.caption(
             "The score represents the highest severity detected: critical 90, high 70, "
@@ -457,9 +446,12 @@ queue, coverage, export = st.tabs(
 
 with queue:
     if not findings:
-        st.write(
-            "No findings." if result.scanned_files else "No Python lines were available to review."
-        )
+        if result.scanned_files:
+            st.success("No findings in the Python lines reviewed.", icon=":material/check_circle:")
+        else:
+            st.info(
+                "No Python lines were available to review. No checks ran.", icon=":material/info:"
+            )
     else:
         c1, c2, c3 = st.columns([2, 1, 1.5])
         query = (
@@ -521,10 +513,12 @@ with queue:
                     f"{finding.severity.value.title()}</span>",
                     unsafe_allow_html=True,
                 )
-                st.text(finding.rule_id)
-                st.text(f"{finding.file_path}:{finding.line_number}")
+                st.html(
+                    f'<div class="rule">{escape(finding.rule_id)}</div>'
+                    f'<div class="location">{escape(finding.file_path)}:{finding.line_number}</div>'
+                )
                 st.caption(f"{finding.tool} · {finding.confidence:.0%} confidence")
-                st.text(finding.raw_message)
+                st.html(f'<div class="explanation">{escape(finding.raw_message)}</div>')
                 if finding.code_snippet:
                     st.code(finding.code_snippet, language="python")
                 if finding.suggested_fix:
@@ -569,7 +563,7 @@ with coverage:
         st.write("No Python files scanned.")
 
 with export:
-    st.markdown(result.summary_markdown)
+    st.markdown("#### Review report")
     left, right = st.columns(2)
     left.download_button(
         "Download Markdown", result.summary_markdown, "forgereview.md", "text/markdown"
@@ -581,3 +575,5 @@ with export:
         )
         with st.expander("Preview payload"):
             st.code(payload, language="json")
+
+    st.markdown(result.summary_markdown)
