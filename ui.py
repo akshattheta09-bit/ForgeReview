@@ -127,7 +127,7 @@ def parse_github_pr_url(url: str) -> tuple[str, int] | None:
 
 def source_changed() -> None:
     """Never associate a previous report or error with newly entered code."""
-    for key in ("review", "review_error", "refresh_review", "last_watch_check"):
+    for key in ("illustrate", "review", "review_error", "refresh_review", "last_watch_check"):
         st.session_state.pop(key, None)
 
 
@@ -248,6 +248,7 @@ run_sample = st.session_state.pop("run_sample", False)
 run = run or run_sample or (watch and target is not None and refresh == target)
 
 if run:
+    st.session_state.pop("illustrate", None)
     st.session_state.pop("review", None)
     st.session_state.pop("review_error", None)
     terminal = st.empty()
@@ -433,18 +434,31 @@ if result.scanned_files:
         for severity, count in summary.counts_by_severity.items()
     )
     risk_score, risk_level = risk_assessment(summary.counts_by_severity)
+    illustrate = st.toggle(
+        "Illustrate critical risk",
+        key="illustrate",
+        help="Preview a hypothetical score of 95. Findings and exported reports stay unchanged.",
+    )
+    shown = 95 if illustrate else risk_score
+    level = "Critical" if illustrate else risk_level
+    label = "Illustration" if illustrate else "Risk score"
+    context = (
+        f"Actual score · {risk_score}/100 · {risk_level}" if illustrate else "Highest severity"
+    )
+    tone = level.lower() if shown else "clear"
     st.html(f"""
     <section class="overview">
+        <div class="score {tone}">
+            <div class="dial" style="--value:{shown * 0.75}%">
+                <div><b>{shown}</b><small>/ 100</small></div>
+            </div>
+            <div class="readout"><span>{label}</span><strong>{level}</strong>
+            <small>{context}</small></div>
+        </div>
         <div class="verdict">
             <span class="forge-chip {status_name.lower()}">{status_name.replace("_", " ").title()}</span>
             <div class="total">{summary.total_findings:,}</div>
             <div class="subtle">Total findings</div>
-        </div>
-        <div class="score">
-            <div class="dial {risk_level.lower()}" style="--value:{risk_score}%">
-                <div><b>{risk_score}</b><small>of 100</small></div>
-            </div>
-            <div><strong>Risk score</strong><div class="subtle">{risk_level}</div></div>
         </div>
         <div class="risk-chart">{bars}</div>
     </section>""")

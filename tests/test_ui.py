@@ -28,3 +28,15 @@ def test_example_search_and_source_reset():
     app.segmented_control[0].set_value("Public repository").run()
     assert not app.exception
     assert "review" not in app.session_state
+
+
+def test_illustration_keeps_measured_review_intact():
+    app = dashboard()
+    app.button[1].click().run()
+    result = app.session_state["review"][0]
+    app.toggle(key="illustrate").set_value(True).run()
+    assert not app.exception
+    assert app.session_state["review"][0].summary_markdown == result.summary_markdown
+    assert app.session_state["review"][0].review_payload == result.review_payload
+    app.segmented_control[0].set_value("Public repository").run()
+    assert "illustrate" not in app.session_state
