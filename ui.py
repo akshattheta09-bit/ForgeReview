@@ -183,7 +183,7 @@ with st.container(border=True, key="review_source_panel"):
     mode = st.segmented_control(
         "Review source",
         list(labels),
-        default="Public repository",
+        default=None if "input_mode" in st.session_state else "Public repository",
         required=True,
         format_func=labels.get,
         key="input_mode",

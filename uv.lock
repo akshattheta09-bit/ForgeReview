@@ -447,6 +447,7 @@ name = "forgereview"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "bandit", extra = ["yaml"] },
     { name = "fastapi" },
     { name = "google-genai" },
     { name = "httpx" },
@@ -455,21 +456,20 @@ dependencies = [
     { name = "pyjwt" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
+    { name = "ruff" },
     { name = "streamlit" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.optional-dependencies]
 dev = [
-    { name = "bandit", extra = ["yaml"] },
     { name = "pytest" },
     { name = "pytest-asyncio" },
-    { name = "ruff" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "bandit", extras = ["yaml"], marker = "extra == 'dev'", specifier = ">=1.7.8" },
+    { name = "bandit", extras = ["yaml"], specifier = ">=1.7.8" },
     { name = "fastapi", specifier = ">=0.110.0" },
     { name = "google-genai", specifier = ">=0.1.1" },
     { name = "httpx", specifier = ">=0.27.0" },
@@ -480,7 +480,7 @@ requires-dist = [
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.23.0" },
     { name = "python-dotenv", specifier = ">=1.0.1" },
     { name = "pyyaml", specifier = ">=6.0.1" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4.0" },
+    { name = "ruff", specifier = ">=0.4.0" },
     { name = "streamlit", specifier = ">=1.63.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.28.0" },
 ]
