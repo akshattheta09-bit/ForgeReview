@@ -163,3 +163,14 @@
  [data-testid=stTabs] [role=tab] p{font-size:13px}
  [data-testid=stTabs] [role=tab] [data-testid=stIconMaterial]{display:none}
 }
+.st-key-features [data-testid=stCaptionContainer] p {color:#505c70;opacity:1}
+.st-key-features [data-testid=stCaptionContainer] {opacity:1}
+.st-key-review_source_panel [data-baseweb=input] input {font-size:16px}
+.st-key-review_source_panel [data-baseweb=input] input::placeholder {color:#687386}
+.st-key-actions button:focus-visible,.st-key-input_mode button:focus-visible {outline:3px solid #1675e5;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .st-key-actions button {transition:box-shadow .16s ease,transform .16s ease}
+ .st-key-actions button:hover {transform:translateY(-1px);box-shadow:0 4px 12px #1b4f9220}
+ .overview {animation:reveal .22s ease-out}
+ @keyframes reveal {from{opacity:0;transform:translateY(5px)}}
+}

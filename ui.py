@@ -125,7 +125,14 @@ def parse_github_pr_url(url: str) -> tuple[str, int] | None:
     return (match[1], int(match[2])) if match else None
 
 
+def source_changed() -> None:
+    """Never associate a previous report or error with newly entered code."""
+    for key in ("review", "review_error", "refresh_review", "last_watch_check"):
+        st.session_state.pop(key, None)
+
+
 def load_sample() -> None:
+    source_changed()
     st.session_state["patch"] = SAMPLE_DIFF
     st.session_state["filename"] = "app/db.py"
     st.session_state["source"] = SAMPLE_CODE
@@ -180,6 +187,7 @@ with st.container(border=True, key="review_source_panel"):
         required=True,
         format_func=labels.get,
         key="input_mode",
+        on_change=source_changed,
         width="stretch",
         label_visibility="collapsed",
     )
@@ -188,12 +196,17 @@ with st.container(border=True, key="review_source_panel"):
     target = None
     if mode == "GitHub pull request":
         url = st.text_input(
-            "Pull request URL", placeholder="https://github.com/owner/repo/pull/123"
+            "Pull request URL",
+            on_change=source_changed,
+            icon=":material/link:",
+            placeholder="https://github.com/owner/repo/pull/123",
         )
         target = parse_github_pr_url(url)
     elif mode == "Public repository":
         repo_url = st.text_input(
             "Repository URL",
+            on_change=source_changed,
+            icon=":material/link:",
             placeholder="https://github.com/pallets/click",
             help="Scans Python files on the default branch. No token required.",
         )
@@ -201,11 +214,18 @@ with st.container(border=True, key="review_source_panel"):
         show_editor = not st.session_state.get("run_sample") and "review" not in st.session_state
         with st.expander("Diff and source", expanded=show_editor):
             left, right = st.columns(2)
-            patch = left.text_area("Unified diff", key="patch", height=270)
-            filename = right.text_input(
-                "Source file path", key="filename", placeholder="src/example.py"
+            patch = left.text_area(
+                "Unified diff", key="patch", on_change=source_changed, height=270
             )
-            source = right.text_area("Source after the change", key="source", height=195)
+            filename = right.text_input(
+                "Source file path",
+                key="filename",
+                on_change=source_changed,
+                placeholder="src/example.py",
+            )
+            source = right.text_area(
+                "Source after the change", key="source", on_change=source_changed, height=195
+            )
 
     with st.container(horizontal=True, vertical_alignment="center", gap="small", key="actions"):
         run = st.button("Run review", type="primary", icon=":material/play_arrow:")
@@ -355,7 +375,7 @@ if "review" not in st.session_state:
                 strict=True,
             ):
                 with column:
-                    st.markdown(f":material/{icon}: **{title}**")
+                    st.markdown(f":blue[:material/{icon}:] **{title}**")
                     st.caption(description)
 
     st.stop()
@@ -453,11 +473,17 @@ with queue:
                 "No Python lines were available to review. No checks ran.", icon=":material/info:"
             )
     else:
+        if len(findings) < summary.total_findings:
+            st.caption(
+                f"Search and filters cover the top {len(findings)} of {summary.total_findings} findings. "
+                "The overview and scan map include all findings."
+            )
         c1, c2, c3 = st.columns([2, 1, 1.5])
         query = (
             c1.text_input(
                 "Search findings",
                 placeholder="Rule, path or message",
+                icon=":material/search:",
                 key="finding_search",
             )
             .strip()
@@ -483,11 +509,12 @@ with queue:
             and query in f"{f.rule_id} {f.file_path} {f.raw_message}".casefold()
         ]
         if not visible:
-            st.write("No findings match these filters.")
-        else:
-            st.caption(
-                f"{len(visible)} of {summary.total_findings} findings · Select a row for details"
+            st.info(
+                "No displayed findings match. Clear filters to see the full list.",
+                icon=":material/search_off:",
             )
+        else:
+            st.caption(f"{len(visible)} of {len(findings)} findings · Select a row for details")
             table, detail = st.columns([3, 2], gap="medium")
             rows = {
                 "Severity": [f.severity.value.title() for _, f in visible],
