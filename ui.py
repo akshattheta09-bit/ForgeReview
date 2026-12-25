@@ -607,12 +607,20 @@ with export:
     st.markdown("#### Review report")
     left, right = st.columns(2)
     left.download_button(
-        "Download Markdown", result.summary_markdown, "forgereview.md", "text/markdown"
+        "Download Markdown",
+        result.summary_markdown,
+        "forgereview.md",
+        "text/markdown",
+        on_click="ignore",
     )
     if "event" in result.review_payload:
         payload = json.dumps(result.review_payload, indent=2)
         right.download_button(
-            "Download GitHub payload", payload, "forgereview.json", "application/json"
+            "Download GitHub payload",
+            payload,
+            "forgereview.json",
+            "application/json",
+            on_click="ignore",
         )
         with st.expander("Preview payload"):
             st.code(payload, language="json")
